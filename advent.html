@@ -19,8 +19,10 @@ body{display:flex;justify-content:center;overflow-x:hidden}
  border-radius:50%;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .art-control.music{left:3.6%}.art-control.info{right:3.6%}
 .art-control:focus-visible{outline:2px solid #f4d69e;outline-offset:2px}
-.timer{position:absolute;z-index:5;left:15%;top:87.45%;width:70%;height:5.7%;
- display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,8px);line-height:1;pointer-events:none}
+.timer{position:absolute;z-index:5;left:15%;top:87.35%;width:70%;height:4.85%;
+ display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,8px);line-height:1;pointer-events:none;
+ background:linear-gradient(180deg,#281a1b 0%,#2c1d1e 50%,#291b1c 100%);border-radius:8px;overflow:hidden}
+.timer .digit,.timer .sep{position:relative;z-index:1}
 .digit{font:clamp(21px,6.6vw,42px)/1 Georgia,"Times New Roman",serif;color:#f8dfb8;
  text-shadow:0 1px 5px #a36a42;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sep{font:clamp(19px,5.4vw,32px)/1 Georgia,serif;color:#e9c99b}
