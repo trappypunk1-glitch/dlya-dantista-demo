@@ -19,13 +19,15 @@ body{display:flex;justify-content:center;overflow-x:hidden}
  border-radius:50%;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .art-control.music{left:3.6%}.art-control.info{right:3.6%}
 .art-control:focus-visible{outline:2px solid #f4d69e;outline-offset:2px}
-.timer{position:absolute;z-index:5;left:15%;top:87.35%;width:70%;height:4.85%;
- display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,8px);line-height:1;pointer-events:none;
+.timer{position:absolute;z-index:5;left:14%;top:87.2%;width:72%;height:7.8%;
+ display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:start;
+ column-gap:clamp(1px,.5vw,5px);line-height:1;pointer-events:none;
  background:linear-gradient(180deg,#281a1b 0%,#2c1d1e 50%,#291b1c 100%);border-radius:8px;overflow:hidden}
-.timer .digit,.timer .sep{position:relative;z-index:1}
-.digit{font:clamp(21px,6.6vw,42px)/1 Georgia,"Times New Roman",serif;color:#f8dfb8;
- text-shadow:0 1px 5px #a36a42;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sep{font:clamp(19px,5.4vw,32px)/1 Georgia,serif;color:#e9c99b}
+.time-unit{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;gap:clamp(4px,.9vw,7px);padding-top:2px}
+.digit{font:clamp(20px,6.2vw,40px)/1 Georgia,"Times New Roman",serif;color:#f8dfb8;
+ text-shadow:0 1px 5px #a36a42;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sep{font:clamp(18px,5vw,30px)/1 Georgia,serif;color:#e9c99b;padding-top:1px}
+.unit-label{font:clamp(8px,2.4vw,12px)/1.1 Arial,sans-serif;letter-spacing:.08em;color:#f0dfc7;white-space:nowrap}
 .modal{display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;
  padding:22px;background:#05070dcc;backdrop-filter:blur(8px)}
 .modal.show{display:flex}
@@ -46,10 +48,13 @@ body{display:flex;justify-content:center;overflow-x:hidden}
 <button class="art-control info" id="info" type="button" aria-label="Как пользоваться календарём"></button>
 <div id="houses"></div>
 <div class="timer" aria-label="Обратный отсчёт до первого подарка">
-<span class="digit" id="days">--</span><span class="sep">:</span>
-<span class="digit" id="hours">--</span><span class="sep">:</span>
-<span class="digit" id="minutes">--</span><span class="sep">:</span>
-<span class="digit" id="seconds">--</span>
+  <div class="time-unit"><span class="digit" id="days">--</span><span class="unit-label">ДНЕЙ</span></div>
+  <span class="sep">:</span>
+  <div class="time-unit"><span class="digit" id="hours">--</span><span class="unit-label">ЧАСОВ</span></div>
+  <span class="sep">:</span>
+  <div class="time-unit"><span class="digit" id="minutes">--</span><span class="unit-label">МИНУТ</span></div>
+  <span class="sep">:</span>
+  <div class="time-unit"><span class="digit" id="seconds">--</span><span class="unit-label">СЕКУНД</span></div>
 </div>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
