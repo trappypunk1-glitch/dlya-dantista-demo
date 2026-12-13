@@ -264,7 +264,7 @@ function openDailyChallenge(index) {
   const unlockDate = new Date(target + index * 86400000);
   const unlockText = new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Krasnoyarsk",day:"numeric",month:"long"}).format(unlockDate);
   title.textContent = "Пока закрыто ♡";
-  message.textContent = "Этот подарочек откроется "+unlockText+" в 00:00 по Красноярскому времени. Немного терпения! 🎁";
+  message.textContent = "Этот подарочек откроется "+unlockText+" в 00:00. Немного терпения! 🎁";
   photoStep.classList.add("hide");
   modal.classList.add("show");
   return;
@@ -458,7 +458,11 @@ document.getElementById("close").addEventListener("click",function(){
 modal.addEventListener("click",function(event){if(event.target===modal){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
 document.getElementById("info").addEventListener("click",function(){
- show("Как пользоваться","Каждый день открывай новый домик и выполняй его фотозадание. Первый подарочек станет доступен 22 декабря в 00:00 по Красноярскому времени. Остальные будут открываться по одному каждый следующий день ♡");
+ resetPhotoFlow();
+ photoStep.classList.add("hide");
+ photoSuccess.classList.remove("show");
+ document.getElementById("close").textContent="Закрыть";
+ show("Как пользоваться","Каждый день открывай новый домик и выполняй его фотозадание. Первый подарочек станет доступен 22 декабря в 00:00. Остальные будут открываться по одному каждый следующий день ♡");
 });
 const musicButton=document.getElementById("music");
 const musicPanel=document.getElementById("music-panel");
