@@ -74,7 +74,10 @@ try {
  const raw=atob(art64), bytes=new Uint8Array(raw.length);
  for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
  const sourceUrl=URL.createObjectURL(new Blob([bytes],{type:"image/jpeg"}));
+ let artRetouched=false;
  art.onload=function(){
+  if(artRetouched) return;
+  artRetouched=true;
   try{
    const w=art.naturalWidth,h=art.naturalHeight,canvas=document.createElement("canvas");
    canvas.width=w;canvas.height=h;
