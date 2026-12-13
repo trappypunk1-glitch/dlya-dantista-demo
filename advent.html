@@ -185,6 +185,7 @@ try {
 
 // 22 Dec 2026, 00:00 in Krasnoyarsk (UTC+7) = 21 Dec 2026, 17:00 UTC.
 const target = Date.UTC(2026, 11, 21, 17, 0, 0);
+const previewAllGifts = true; // временно: открыть все подарки для проверки
 const messages = [
 "Сегодня для тебя приготовлено первое маленькое чудо ♡",
 "Второе чудо уже ждёт тебя. Пусть день будет тёплым!",
@@ -261,7 +262,7 @@ function openDailyChallenge(index) {
  activeGiftIndex = index;
  resetPhotoFlow();
  activeGiftIndex = index;
- if(Date.now() < target + index * 86400000) {
+ if(!previewAllGifts && Date.now() < target + index * 86400000) {
   const unlockDate = new Date(target + index * 86400000);
   const unlockText = new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Krasnoyarsk",day:"numeric",month:"long"}).format(unlockDate);
   title.textContent = "Пока закрыто ♡";
