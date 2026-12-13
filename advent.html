@@ -73,7 +73,7 @@ body{display:flex;justify-content:center;overflow-x:hidden}
  background:linear-gradient(155deg,#382326,#171923 70%);border:1px solid #c69b65;border-radius:18px}
 .collage-dialog h2{font:400 24px Georgia,serif;margin:4px 0 8px}
 .collage-dialog p{font:13px/1.5 Arial,sans-serif;color:#e8d6bf}
-#collage-preview{display:block;width:min(100%,320px);max-height:52dvh;object-fit:contain;margin:14px auto;border:1px solid #c69b65;background:#171317}
+#collage-preview{display:block;width:min(100%,320px);height:auto;max-height:58dvh;object-fit:contain;margin:14px auto;border:1px solid #c69b65;border-radius:8px;background:#fff9e9}
 .collage-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .collage-actions button{border:1px solid #c69b65;border-radius:24px;padding:10px 16px;background:#781f22;color:#fff0d6;font:14px Arial,sans-serif}
 .collage-actions button.secondary{background:transparent}
@@ -319,28 +319,65 @@ photoSubmit.addEventListener("click",async function(){
 const collageModal=document.getElementById("collage-modal");
 const collageCanvas=document.getElementById("collage-preview");
 async function drawCollage(){
- const tile=320,gap=18,cols=3,rows=4,frame=16;
- collageCanvas.width=cols*tile+(cols+1)*gap;
- collageCanvas.height=rows*tile+(rows+1)*gap;
+ const W=1200,H=1600;
+ collageCanvas.width=W;collageCanvas.height=H;
  const ctx=collageCanvas.getContext("2d");
- ctx.fillStyle="#171719";ctx.fillRect(0,0,collageCanvas.width,collageCanvas.height);
+ ctx.fillStyle="#fff9e9";ctx.fillRect(0,0,W,H);
+ // soft paper grain
+ for(let i=0;i<1800;i++){
+  const x=Math.random()*W,y=Math.random()*H;
+  ctx.fillStyle="rgba(120,85,55,.035)";ctx.fillRect(x,y,1.5,1.5);
+ }
+ ctx.textAlign="center";
+ ctx.fillStyle="#b94b48";
+ ctx.font="600 34px Arial,sans-serif";
+ ctx.letterSpacing="12px";
+ ctx.fillText("НАШИ 10 МГНОВЕНИЙ",W/2,115);
+ ctx.font="italic 64px Georgia,serif";ctx.fillStyle="#a94a48";
+ ctx.fillText("♡",W/2,190);
+ const positions=[
+  [485,235,230,-.025],
+  [270,500,230,-.045],[700,500,230,.035],
+  [145,770,220,-.035],[490,770,220,.025],[835,770,220,-.025],
+  [65,1030,210,-.045],[340,1030,210,.025],[625,1030,210,-.02],[910,1030,210,.04]
+ ];
  let count=0;
  for(let i=0;i<10;i++){
+  const [x,y,size,angle]=positions[i];
   const data=getSavedPhoto(i);
-  const x=gap+(i%cols)*(tile+gap),y=gap+Math.floor(i/cols)*(tile+gap);
-  ctx.fillStyle="#fffdf7";ctx.fillRect(x,y,tile,tile);
-  ctx.fillStyle="#e9e5dc";ctx.fillRect(x+frame-2,y+frame-2,tile-2*(frame-2),tile-2*(frame-2));
+  let img=null;
   if(data){
-   const img=new Image();img.src=data;
+   img=new Image();img.src=data;
    await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
-   if(img.complete&&img.naturalWidth){ctx.drawImage(img,x+frame,y+frame,tile-2*frame,tile-2*frame);count++;}
-   else {ctx.fillStyle="#30292a";ctx.fillRect(x+frame,y+frame,tile-2*frame,tile-2*frame);}
-  } else {
-   ctx.fillStyle="#e6e2d9";ctx.fillRect(x+frame,y+frame,tile-2*frame,tile-2*frame);
+   if(img.complete&&img.naturalWidth) count++;
+   else img=null;
   }
-  ctx.strokeStyle="rgba(0,0,0,.12)";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,tile-1,tile-1);
+  ctx.save();
+  ctx.translate(x+size/2,y+size/2);ctx.rotate(angle);
+  ctx.shadowColor="rgba(40,20,20,.20)";ctx.shadowBlur=15;ctx.shadowOffsetX=2;ctx.shadowOffsetY=7;
+  ctx.fillStyle="#fff";ctx.fillRect(-size/2-13,-size/2-13,size+26,size+26);
+  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+  if(img){
+   ctx.drawImage(img,-size/2,-size/2,size,size);
+  }else{
+   ctx.fillStyle="#eee8dc";ctx.fillRect(-size/2,-size/2,size,size);
+   ctx.fillStyle="#b8a99a";ctx.font="44px Georgia";ctx.textAlign="center";ctx.fillText("♡",0,10);
+   ctx.font="18px Arial";ctx.fillText("ДОМИК "+(i+1),0,size/2-22);
+  }
+  ctx.strokeStyle="#f1eee7";ctx.lineWidth=2;ctx.strokeRect(-size/2-12,-size/2-12,size+24,size+24);
+  ctx.restore();
+  // small red hand-drawn gift bow at the top edge of each instant photo
+  const bx=x+size*.72,by=y-4;
+  ctx.save();ctx.strokeStyle="#c94f4a";ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(bx,by+12);ctx.bezierCurveTo(bx-44,by-45,bx-78,by-8,bx-20,by+20);
+  ctx.bezierCurveTo(bx+4,by+30,bx+4,by+12,bx,by+12);
+  ctx.moveTo(bx,by+12);ctx.bezierCurveTo(bx+42,by-55,bx+82,by-10,bx+22,by+22);
+  ctx.bezierCurveTo(bx-2,by+31,bx-2,by+13,bx,by+12);
+  ctx.moveTo(bx,by+12);ctx.lineTo(bx-8,by+44);ctx.moveTo(bx,by+12);ctx.lineTo(bx+15,by+43);ctx.stroke();ctx.restore();
  }
- document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · квадратные фото с белой рамкой";
+ ctx.fillStyle="#c34e4a";ctx.font="bold 48px Georgia,serif";ctx.fillText("С НОВЫМ ГОДОМ!",W/2,1390);
+ ctx.fillStyle="#b65c56";ctx.font="italic 46px Georgia,serif";ctx.fillText("и пусть впереди будет много чудес ♡",W/2,1460);
+ document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · формат 1:1";
 }
 document.getElementById("collage-launch").addEventListener("click",async function(){
  await drawCollage();
@@ -348,9 +385,30 @@ document.getElementById("collage-launch").addEventListener("click",async functio
 });
 document.getElementById("collage-close").addEventListener("click",function(){collageModal.classList.remove("show");});
 collageModal.addEventListener("click",function(e){if(e.target===collageModal)collageModal.classList.remove("show");});
-document.getElementById("collage-download").addEventListener("click",function(){
- const a=document.createElement("a");a.download="nashi-10-mgnoveniy.jpg";
- a.href=collageCanvas.toDataURL("image/jpeg",0.92);a.click();
+document.getElementById("collage-download").addEventListener("click",async function(){
+ const button=this;
+ button.disabled=true;button.textContent="Готовлю коллаж…";
+ try{
+  const blob=await new Promise((resolve,reject)=>collageCanvas.toBlob(b=>b?resolve(b):reject(new Error("Не удалось создать файл")),"image/jpeg",0.94));
+  const file=new File([blob],"nashi-10-mgnoveniy.jpg",{type:"image/jpeg"});
+  if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:"Наши 10 мгновений"});
+  }else{
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement("a");
+   link.href=url;link.download="nashi-10-mgnoveniy.jpg";
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   button.textContent="Коллаж готов · открой и сохрани";
+  }
+ }catch(error){
+  if(error && error.name!=="AbortError"){
+   button.textContent="Не получилось · нажми ещё раз";
+  }
+ }finally{
+  button.disabled=false;
+  if(button.textContent==="Готовлю коллаж…")button.textContent="Скачать коллаж";
+ }
 });
 document.getElementById("gift-open").addEventListener("click",function(){
  if(activeGiftIndex<0) return;
