@@ -43,10 +43,12 @@ body{display:flex;justify-content:center;overflow-x:hidden}
 .dialog button{border:1px solid #c69b65;border-radius:30px;background:#781f22;color:#fff0d6;
  padding:11px 26px;font:14px system-ui,sans-serif;cursor:pointer}
 .dialog button:disabled{opacity:.4;cursor:not-allowed}
-#photo-input{display:none}
-.photo-pick{display:block;margin:4px auto 12px;width:max-content;max-width:100%;padding:12px 20px;
+#photo-input,#camera-input{display:none}
+.photo-choices{display:flex;flex-direction:column;align-items:center;gap:9px;margin:6px auto 12px}
+.photo-pick{display:block;margin:0;width:min(100%,260px);padding:12px 20px;text-align:center;
  border:1px solid #c69b65;border-radius:28px;background:#781f22;color:#fff0d6;font:14px system-ui,sans-serif}
-#photo-preview{display:none;width:100%;max-height:230px;object-fit:contain;margin:0 auto 12px;border-radius:12px;border:1px solid #c69b65}
+.photo-pick.gallery-pick{background:transparent}
+#photo-preview{display:none;width:min(100%,260px);aspect-ratio:1/1;object-fit:cover;margin:0 auto 12px;border-radius:12px;border:1px solid #c69b65}
 #photo-submit{display:block;width:100%}
 #photo-success{display:none}
 #photo-success.show{display:block}
@@ -101,8 +103,12 @@ body{display:flex;justify-content:center;overflow-x:hidden}
   <h2 id="modal-title">Домик</h2>
   <p id="modal-text"></p>
   <div id="photo-step">
-    <label class="photo-pick" for="photo-input">📸 Выбрать фотографию</label>
-    <input id="photo-input" type="file" accept="image/*" capture="environment">
+    <div class="photo-choices">
+      <label class="photo-pick" for="camera-input">📷 Сделать фото</label>
+      <input id="camera-input" type="file" accept="image/*" capture="environment">
+      <label class="photo-pick gallery-pick" for="photo-input">🖼️ Выбрать из галереи</label>
+      <input id="photo-input" type="file" accept="image/*">
+    </div>
     <img id="photo-preview" alt="Предпросмотр фотографии">
     <button id="photo-submit" type="button" disabled>Отправить фото</button>
   </div>
@@ -265,19 +271,23 @@ function openDailyChallenge(index) {
  }
  modal.classList.add("show");
 }
-photoInput.addEventListener("change",function(){
- const file=photoInput.files && photoInput.files[0];
- if(!file) return;
- if(!file.type.startsWith("image/")) {
-  message.textContent="Выбери, пожалуйста, фотографию ♡";
-  return;
- }
- if(selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
- selectedPhotoUrl=URL.createObjectURL(file);
- photoPreview.src=selectedPhotoUrl;
- photoPreview.style.display="block";
- photoSubmit.disabled=false;
-});
+function handlePhotoChoice(input){
+ input.addEventListener("change",function(){
+  const file=input.files && input.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")) {
+   message.textContent="Выбери, пожалуйста, фотографию ♡";
+   return;
+  }
+  if(selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+  selectedPhotoUrl=URL.createObjectURL(file);
+  photoPreview.src=selectedPhotoUrl;
+  photoPreview.style.display="block";
+  photoSubmit.disabled=false;
+ });
+}
+handlePhotoChoice(photoInput);
+handlePhotoChoice(document.getElementById("camera-input"));
 photoSubmit.addEventListener("click",async function(){
  if(activeGiftIndex<0 || !selectedPhotoUrl) return;
  photoSubmit.disabled=true;
@@ -309,31 +319,28 @@ photoSubmit.addEventListener("click",async function(){
 const collageModal=document.getElementById("collage-modal");
 const collageCanvas=document.getElementById("collage-preview");
 async function drawCollage(){
- const tile=320,gap=8,cols=2,rows=5;
+ const tile=320,gap=18,cols=3,rows=4,frame=16;
  collageCanvas.width=cols*tile+(cols+1)*gap;
  collageCanvas.height=rows*tile+(rows+1)*gap;
  const ctx=collageCanvas.getContext("2d");
- ctx.fillStyle="#211719";ctx.fillRect(0,0,collageCanvas.width,collageCanvas.height);
+ ctx.fillStyle="#171719";ctx.fillRect(0,0,collageCanvas.width,collageCanvas.height);
  let count=0;
  for(let i=0;i<10;i++){
   const data=getSavedPhoto(i);
-  if(!data) continue;
-  const img=new Image();
-  img.src=data;
-  await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
   const x=gap+(i%cols)*(tile+gap),y=gap+Math.floor(i/cols)*(tile+gap);
-  ctx.fillStyle="#3b2528";ctx.fillRect(x,y,tile,tile);
-  if(img.complete&&img.naturalWidth){
-   ctx.drawImage(img,x+7,y+7,tile-14,tile-14);
-   count++;
+  ctx.fillStyle="#fffdf7";ctx.fillRect(x,y,tile,tile);
+  ctx.fillStyle="#e9e5dc";ctx.fillRect(x+frame-2,y+frame-2,tile-2*(frame-2),tile-2*(frame-2));
+  if(data){
+   const img=new Image();img.src=data;
+   await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
+   if(img.complete&&img.naturalWidth){ctx.drawImage(img,x+frame,y+frame,tile-2*frame,tile-2*frame);count++;}
+   else {ctx.fillStyle="#30292a";ctx.fillRect(x+frame,y+frame,tile-2*frame,tile-2*frame);}
   } else {
-   ctx.fillStyle="#4a3030";ctx.fillRect(x+7,y+7,tile-14,tile-14);
-   ctx.fillStyle="#f8dfb8";ctx.font="24px Georgia";ctx.textAlign="center";ctx.fillText("Домик "+(i+1),x+tile/2,y+tile/2);
+   ctx.fillStyle="#e6e2d9";ctx.fillRect(x+frame,y+frame,tile-2*frame,tile-2*frame);
   }
-  ctx.strokeStyle="#d8b27d";ctx.lineWidth=4;ctx.strokeRect(x+2,y+2,tile-4,tile-4);
-  ctx.strokeStyle="rgba(255,235,202,.55)";ctx.lineWidth=1;ctx.strokeRect(x+8,y+8,tile-16,tile-16);
+  ctx.strokeStyle="rgba(0,0,0,.12)";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,tile-1,tile-1);
  }
- document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · каждая обрезана 1:1";
+ document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · квадратные фото с белой рамкой";
 }
 document.getElementById("collage-launch").addEventListener("click",async function(){
  await drawCollage();
