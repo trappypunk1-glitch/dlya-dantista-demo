@@ -212,9 +212,9 @@ function show(head, body) {
  modal.classList.add("show");
 }
 const dailyTasks = [
- "Сфотографируй свой сегодняшний напиток — кофе, чай или что-то вкусное ☕",
- "Найди вокруг что-нибудь красное и сделай красивый кадр ❤️",
- "Сделай фото самого уютного уголка, в котором тебе сегодня хорошо 🧸",
+ "Уместить в кадр всё своё дружное семейство Точкиных ♡",
+ "Сфотографироваться на фоне ёлки с предыдущим подарочком 🎄",
+ "Милая фотография с твоим муженьком Бу ♡",
  "Поймай в кадр зимнее настроение: окно, небо, снег или огоньки ✨",
  "Сфотографируй средство ухода или косметику, которыми сегодня пользовалась 💄",
  "Сделай селфи с сегодняшним настроением — любым, главное настоящим ♡",
@@ -260,6 +260,15 @@ function openDailyChallenge(index) {
  activeGiftIndex = index;
  resetPhotoFlow();
  activeGiftIndex = index;
+ if(Date.now() < target + index * 86400000) {
+  const unlockDate = new Date(target + index * 86400000);
+  const unlockText = new Intl.DateTimeFormat("ru-RU",{timeZone:"Asia/Krasnoyarsk",day:"numeric",month:"long"}).format(unlockDate);
+  title.textContent = "Пока закрыто ♡";
+  message.textContent = "Этот подарочек откроется "+unlockText+" в 00:00 по Красноярскому времени. Немного терпения! 🎁";
+  photoStep.classList.add("hide");
+  modal.classList.add("show");
+  return;
+ }
  title.textContent = "Домик №" + (index+1);
  if(isGiftDone(index)) {
   message.textContent = "Ты уже выполнила сегодняшнее задание. Твоё чудо всё ещё здесь ♡";
@@ -449,7 +458,7 @@ document.getElementById("close").addEventListener("click",function(){
 modal.addEventListener("click",function(event){if(event.target===modal){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
 document.addEventListener("keydown",function(event){if(event.key==="Escape"){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
 document.getElementById("info").addEventListener("click",function(){
- show("Как пользоваться","Нажми прямо на любой домик. Новый сюрприз будет открываться каждый день с 22 декабря ♡");
+ show("Как пользоваться","Каждый день открывай новый домик и выполняй его фотозадание. Первый подарочек станет доступен 22 декабря в 00:00 по Красноярскому времени. Остальные будут открываться по одному каждый следующий день ♡");
 });
 const musicButton=document.getElementById("music");
 const musicPanel=document.getElementById("music-panel");
