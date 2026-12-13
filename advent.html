@@ -56,8 +56,15 @@ body{display:flex;justify-content:center;overflow-x:hidden}
 .dialog .close-button{margin-top:14px;background:transparent;border-color:rgba(198,155,101,.55);padding:8px 20px}
 .photo-progress{font:12px/1.4 Arial,sans-serif;color:#d9c5aa;margin:0 0 12px}
 #photo-preview{width:min(100%,260px);aspect-ratio:1/1;object-fit:cover}
-#collage-launch{display:block;margin:18px auto 28px;padding:13px 22px;border:1px solid #c69b65;border-radius:28px;
- background:#781f22;color:#fff0d6;font:15px Arial,sans-serif;cursor:pointer}
+#collage-launch{position:fixed;z-index:18;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
+ width:48px;height:48px;margin:0;padding:0;border:1px solid #d6b17e;border-radius:50%;
+ background:linear-gradient(145deg,#7c292b,#3a1e22);color:#fff0d6;font:22px/1 Arial,sans-serif;
+ display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px #0009;cursor:pointer;
+ -webkit-tap-highlight-color:transparent}
+#collage-launch:active{transform:scale(.94)}
+#collage-launch .collage-count-badge{position:absolute;right:-4px;top:-5px;min-width:19px;height:19px;
+ padding:0 4px;border:1px solid #f3d9b2;border-radius:12px;background:#171317;color:#f8dfb8;
+ font:10px/17px Arial,sans-serif;text-align:center}
 #collage-modal{display:none;position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;padding:18px;background:#05070ddd;backdrop-filter:blur(8px)}
 #collage-modal.show{display:flex}
 .collage-dialog{width:min(100%,520px);max-height:90dvh;overflow:auto;padding:20px;text-align:center;color:#f7e5c7;
@@ -107,7 +114,9 @@ body{display:flex;justify-content:center;overflow-x:hidden}
   <button id="close" type="button" class="close-button">Закрыть</button>
 </section>
 </div>
-<button id="collage-launch" type="button">🖼️ Посмотреть фотоколлаж</button>
+<button id="collage-launch" type="button" aria-label="Открыть фотоколлаж" title="Фотоколлаж">
+  ▦<span class="collage-count-badge" id="collage-count-badge">0</span>
+</button>
 <div id="collage-modal" role="dialog" aria-modal="true" aria-labelledby="collage-title">
  <section class="collage-dialog">
   <h2 id="collage-title">Наши 10 мгновений ♡</h2>
@@ -227,7 +236,7 @@ function getSavedPhoto(index) {
 }
 function updateCollageButton() {
  const count=Array.from({length:10},(_,i)=>getSavedPhoto(i)).filter(Boolean).length;
- document.getElementById("collage-launch").textContent="🖼️ Фотоколлаж · "+count+"/10";
+ document.getElementById("collage-count-badge").textContent=count;
 }
 function resetPhotoFlow() {
  activeGiftIndex = -1;
@@ -313,12 +322,16 @@ async function drawCollage(){
   img.src=data;
   await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
   const x=gap+(i%cols)*(tile+gap),y=gap+Math.floor(i/cols)*(tile+gap);
+  ctx.fillStyle="#3b2528";ctx.fillRect(x,y,tile,tile);
   if(img.complete&&img.naturalWidth){
-   ctx.drawImage(img,x,y,tile,tile);count++;
+   ctx.drawImage(img,x+7,y+7,tile-14,tile-14);
+   count++;
   } else {
-   ctx.fillStyle="#4a3030";ctx.fillRect(x,y,tile,tile);
+   ctx.fillStyle="#4a3030";ctx.fillRect(x+7,y+7,tile-14,tile-14);
    ctx.fillStyle="#f8dfb8";ctx.font="24px Georgia";ctx.textAlign="center";ctx.fillText("Домик "+(i+1),x+tile/2,y+tile/2);
   }
+  ctx.strokeStyle="#d8b27d";ctx.lineWidth=4;ctx.strokeRect(x+2,y+2,tile-4,tile-4);
+  ctx.strokeStyle="rgba(255,235,202,.55)";ctx.lineWidth=1;ctx.strokeRect(x+8,y+8,tile-16,tile-16);
  }
  document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · каждая обрезана 1:1";
 }
