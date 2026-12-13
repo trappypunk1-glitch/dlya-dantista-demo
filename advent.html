@@ -54,6 +54,21 @@ body{display:flex;justify-content:center;overflow-x:hidden}
 #photo-success h2{margin:8px 0 18px;color:#ffe1b3;font-size:27px}
 .success-heart{font-size:36px}
 .dialog .close-button{margin-top:14px;background:transparent;border-color:rgba(198,155,101,.55);padding:8px 20px}
+.photo-progress{font:12px/1.4 Arial,sans-serif;color:#d9c5aa;margin:0 0 12px}
+#photo-preview{width:min(100%,260px);aspect-ratio:1/1;object-fit:cover}
+#collage-launch{display:block;margin:18px auto 28px;padding:13px 22px;border:1px solid #c69b65;border-radius:28px;
+ background:#781f22;color:#fff0d6;font:15px Arial,sans-serif;cursor:pointer}
+#collage-modal{display:none;position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;padding:18px;background:#05070ddd;backdrop-filter:blur(8px)}
+#collage-modal.show{display:flex}
+.collage-dialog{width:min(100%,520px);max-height:90dvh;overflow:auto;padding:20px;text-align:center;color:#f7e5c7;
+ background:linear-gradient(155deg,#382326,#171923 70%);border:1px solid #c69b65;border-radius:18px}
+.collage-dialog h2{font:400 24px Georgia,serif;margin:4px 0 8px}
+.collage-dialog p{font:13px/1.5 Arial,sans-serif;color:#e8d6bf}
+#collage-preview{display:block;width:min(100%,320px);max-height:52dvh;object-fit:contain;margin:14px auto;border:1px solid #c69b65;background:#171317}
+.collage-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.collage-actions button{border:1px solid #c69b65;border-radius:24px;padding:10px 16px;background:#781f22;color:#fff0d6;font:14px Arial,sans-serif}
+.collage-actions button.secondary{background:transparent}
+
 @media(min-width:561px){.stage{box-shadow:0 0 80px #0009}}
 </style>
 </head>
@@ -91,6 +106,18 @@ body{display:flex;justify-content:center;overflow-x:hidden}
   </div>
   <button id="close" type="button" class="close-button">Закрыть</button>
 </section>
+</div>
+<button id="collage-launch" type="button">🖼️ Посмотреть фотоколлаж</button>
+<div id="collage-modal" role="dialog" aria-modal="true" aria-labelledby="collage-title">
+ <section class="collage-dialog">
+  <h2 id="collage-title">Наши 10 мгновений ♡</h2>
+  <p id="collage-count">Пока загружено 0 из 10 фотографий</p>
+  <canvas id="collage-preview"></canvas>
+  <div class="collage-actions">
+   <button id="collage-download" type="button">Скачать коллаж</button>
+   <button id="collage-close" class="secondary" type="button">Закрыть</button>
+  </div>
+ </section>
 </div>
 <script>
 (function(){
@@ -195,6 +222,13 @@ function isGiftDone(index) {
 function setGiftDone(index) {
  try { localStorage.setItem("advent-photo-done-" + index,"1"); } catch(e) {}
 }
+function getSavedPhoto(index) {
+ try { return localStorage.getItem("advent-photo-square-" + index); } catch(e) { return null; }
+}
+function updateCollageButton() {
+ const count=Array.from({length:10},(_,i)=>getSavedPhoto(i)).filter(Boolean).length;
+ document.getElementById("collage-launch").textContent="🖼️ Фотоколлаж · "+count+"/10";
+}
 function resetPhotoFlow() {
  activeGiftIndex = -1;
  if(selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
@@ -235,12 +269,68 @@ photoInput.addEventListener("change",function(){
  photoPreview.style.display="block";
  photoSubmit.disabled=false;
 });
-photoSubmit.addEventListener("click",function(){
+photoSubmit.addEventListener("click",async function(){
  if(activeGiftIndex<0 || !selectedPhotoUrl) return;
- setGiftDone(activeGiftIndex);
- photoStep.classList.add("hide");
- photoSuccess.classList.add("show");
- message.textContent="Задание выполнено! ♡";
+ photoSubmit.disabled=true;
+ photoSubmit.textContent="Сохраняю фото…";
+ try {
+  const img=new Image();
+  img.src=selectedPhotoUrl;
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+  const side=Math.min(img.naturalWidth,img.naturalHeight);
+  const sx=(img.naturalWidth-side)/2, sy=(img.naturalHeight-side)/2;
+  const canvas=document.createElement("canvas");
+  canvas.width=480;canvas.height=480;
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(img,sx,sy,side,side,0,0,480,480);
+  const squarePhoto=canvas.toDataURL("image/jpeg",0.82);
+  localStorage.setItem("advent-photo-square-"+activeGiftIndex,squarePhoto);
+  setGiftDone(activeGiftIndex);
+  photoStep.classList.add("hide");
+  photoSuccess.classList.add("show");
+  message.textContent="Фото сохранено в квадрате 1:1. Задание выполнено! ♡";
+  updateCollageButton();
+ } catch(error) {
+  message.textContent="Не получилось сохранить фото. Попробуй другое изображение ♡";
+  photoSubmit.disabled=false;
+ } finally {
+  photoSubmit.textContent="Отправить фото";
+ }
+});
+const collageModal=document.getElementById("collage-modal");
+const collageCanvas=document.getElementById("collage-preview");
+async function drawCollage(){
+ const tile=320,gap=8,cols=2,rows=5;
+ collageCanvas.width=cols*tile+(cols+1)*gap;
+ collageCanvas.height=rows*tile+(rows+1)*gap;
+ const ctx=collageCanvas.getContext("2d");
+ ctx.fillStyle="#211719";ctx.fillRect(0,0,collageCanvas.width,collageCanvas.height);
+ let count=0;
+ for(let i=0;i<10;i++){
+  const data=getSavedPhoto(i);
+  if(!data) continue;
+  const img=new Image();
+  img.src=data;
+  await new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;});
+  const x=gap+(i%cols)*(tile+gap),y=gap+Math.floor(i/cols)*(tile+gap);
+  if(img.complete&&img.naturalWidth){
+   ctx.drawImage(img,x,y,tile,tile);count++;
+  } else {
+   ctx.fillStyle="#4a3030";ctx.fillRect(x,y,tile,tile);
+   ctx.fillStyle="#f8dfb8";ctx.font="24px Georgia";ctx.textAlign="center";ctx.fillText("Домик "+(i+1),x+tile/2,y+tile/2);
+  }
+ }
+ document.getElementById("collage-count").textContent="Собрано "+count+" из 10 фотографий · каждая обрезана 1:1";
+}
+document.getElementById("collage-launch").addEventListener("click",async function(){
+ await drawCollage();
+ collageModal.classList.add("show");
+});
+document.getElementById("collage-close").addEventListener("click",function(){collageModal.classList.remove("show");});
+collageModal.addEventListener("click",function(e){if(e.target===collageModal)collageModal.classList.remove("show");});
+document.getElementById("collage-download").addEventListener("click",function(){
+ const a=document.createElement("a");a.download="nashi-10-mgnoveniy.jpg";
+ a.href=collageCanvas.toDataURL("image/jpeg",0.92);a.click();
 });
 document.getElementById("gift-open").addEventListener("click",function(){
  if(activeGiftIndex<0) return;
@@ -257,14 +347,6 @@ positions.forEach(function(pos,index){
  button.style.top = pos[1] + "%";
  button.setAttribute("aria-label","Открыть домик " + (index+1));
  button.addEventListener("click",function(){
-  const unlock = new Date(2026,11,22+index,0,0,0).getTime();
-  if (Date.now() < unlock) {
-   const date = new Date(unlock).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
-   show("Домик №" + (index+1),"Это чудо пока спит. Загляни сюда " + date + " ♡");
-   document.getElementById("photo-step").classList.add("hide");
-   document.getElementById("photo-success").classList.remove("show");
-   return;
-  }
   openDailyChallenge(index);
  });
  host.appendChild(button);
@@ -304,6 +386,7 @@ musicClose.addEventListener("click",function(){
  musicButton.classList.remove("is-active");
  musicButton.setAttribute("aria-pressed","false");
 });
+updateCollageButton();
 tick();
 window.setInterval(tick,1000);
 })();
