@@ -42,6 +42,18 @@ body{display:flex;justify-content:center;overflow-x:hidden}
 .dialog p{margin:0 0 20px;font:15px/1.6 system-ui,sans-serif;color:#f0dfc7}
 .dialog button{border:1px solid #c69b65;border-radius:30px;background:#781f22;color:#fff0d6;
  padding:11px 26px;font:14px system-ui,sans-serif;cursor:pointer}
+.dialog button:disabled{opacity:.4;cursor:not-allowed}
+#photo-input{display:none}
+.photo-pick{display:block;margin:4px auto 12px;width:max-content;max-width:100%;padding:12px 20px;
+ border:1px solid #c69b65;border-radius:28px;background:#781f22;color:#fff0d6;font:14px system-ui,sans-serif}
+#photo-preview{display:none;width:100%;max-height:230px;object-fit:contain;margin:0 auto 12px;border-radius:12px;border:1px solid #c69b65}
+#photo-submit{display:block;width:100%}
+#photo-success{display:none}
+#photo-success.show{display:block}
+#photo-step.hide{display:none}
+#photo-success h2{margin:8px 0 18px;color:#ffe1b3;font-size:27px}
+.success-heart{font-size:36px}
+.dialog .close-button{margin-top:14px;background:transparent;border-color:rgba(198,155,101,.55);padding:8px 20px}
 @media(min-width:561px){.stage{box-shadow:0 0 80px #0009}}
 </style>
 </head>
@@ -63,7 +75,22 @@ body{display:flex;justify-content:center;overflow-x:hidden}
   <iframe id="yandex-player" title="Яндекс Музыка — What a Wonderful World" allow="autoplay; encrypted-media; fullscreen" loading="lazy" src="https://music.yandex.ru/iframe/?autoplay=1#track/10892/19643856"></iframe>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-<section class="dialog"><h2 id="modal-title">Домик</h2><p id="modal-text"></p><button id="close" type="button">Закрыть</button></section>
+<section class="dialog">
+  <h2 id="modal-title">Домик</h2>
+  <p id="modal-text"></p>
+  <div id="photo-step">
+    <label class="photo-pick" for="photo-input">📸 Выбрать фотографию</label>
+    <input id="photo-input" type="file" accept="image/*" capture="environment">
+    <img id="photo-preview" alt="Предпросмотр фотографии">
+    <button id="photo-submit" type="button" disabled>Отправить фото</button>
+  </div>
+  <div id="photo-success">
+    <div class="success-heart">❤️</div>
+    <h2>Открывай скорееей❤️</h2>
+    <button id="gift-open" type="button">Открыть подарок 🎁</button>
+  </div>
+  <button id="close" type="button" class="close-button">Закрыть</button>
+</section>
 </div>
 <script>
 (function(){
@@ -142,6 +169,86 @@ function show(head, body) {
  message.textContent = body;
  modal.classList.add("show");
 }
+const dailyTasks = [
+ "Сфотографируй свой сегодняшний напиток — кофе, чай или что-то вкусное ☕",
+ "Найди вокруг что-нибудь красное и сделай красивый кадр ❤️",
+ "Сделай фото самого уютного уголка, в котором тебе сегодня хорошо 🧸",
+ "Поймай в кадр зимнее настроение: окно, небо, снег или огоньки ✨",
+ "Сфотографируй средство ухода или косметику, которыми сегодня пользовалась 💄",
+ "Сделай селфи с сегодняшним настроением — любым, главное настоящим ♡",
+ "Найди красивую игру света и теней и сфотографируй её 🌟",
+ "Сфотографируй деталь своего сегодняшнего образа 👗",
+ "Покажи в одном фото маленькую вещь, которая сегодня тебя порадовала 🎀",
+ "Сделай самое праздничное фото, какое захочется — финальное чудо уже рядом 🎄"
+];
+let activeGiftIndex = -1;
+let selectedPhotoUrl = "";
+const photoStep = document.getElementById("photo-step");
+const photoSuccess = document.getElementById("photo-success");
+const photoInput = document.getElementById("photo-input");
+const photoPreview = document.getElementById("photo-preview");
+const photoSubmit = document.getElementById("photo-submit");
+function isGiftDone(index) {
+ try { return localStorage.getItem("advent-photo-done-" + index) === "1"; }
+ catch(e) { return false; }
+}
+function setGiftDone(index) {
+ try { localStorage.setItem("advent-photo-done-" + index,"1"); } catch(e) {}
+}
+function resetPhotoFlow() {
+ activeGiftIndex = -1;
+ if(selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+ selectedPhotoUrl = "";
+ photoInput.value = "";
+ photoPreview.removeAttribute("src");
+ photoPreview.style.display = "none";
+ photoSubmit.disabled = true;
+ photoStep.classList.remove("hide");
+ photoSuccess.classList.remove("show");
+ document.getElementById("gift-open").textContent = "Открыть подарок 🎁";
+}
+function openDailyChallenge(index) {
+ activeGiftIndex = index;
+ resetPhotoFlow();
+ activeGiftIndex = index;
+ title.textContent = "Домик №" + (index+1);
+ if(isGiftDone(index)) {
+  message.textContent = "Ты уже выполнила сегодняшнее задание. Твоё чудо всё ещё здесь ♡";
+  photoStep.classList.add("hide");
+  photoSuccess.classList.add("show");
+  document.getElementById("gift-open").textContent = "Посмотреть послание 💌";
+ } else {
+  message.textContent = dailyTasks[index];
+ }
+ modal.classList.add("show");
+}
+photoInput.addEventListener("change",function(){
+ const file=photoInput.files && photoInput.files[0];
+ if(!file) return;
+ if(!file.type.startsWith("image/")) {
+  message.textContent="Выбери, пожалуйста, фотографию ♡";
+  return;
+ }
+ if(selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+ selectedPhotoUrl=URL.createObjectURL(file);
+ photoPreview.src=selectedPhotoUrl;
+ photoPreview.style.display="block";
+ photoSubmit.disabled=false;
+});
+photoSubmit.addEventListener("click",function(){
+ if(activeGiftIndex<0 || !selectedPhotoUrl) return;
+ setGiftDone(activeGiftIndex);
+ photoStep.classList.add("hide");
+ photoSuccess.classList.add("show");
+ message.textContent="Задание выполнено! ♡";
+});
+document.getElementById("gift-open").addEventListener("click",function(){
+ if(activeGiftIndex<0) return;
+ title.textContent="Твоё маленькое чудо ♡";
+ message.textContent=messages[activeGiftIndex];
+ photoSuccess.classList.remove("show");
+ document.getElementById("close").textContent="Готово";
+});
 positions.forEach(function(pos,index){
  const button = document.createElement("button");
  button.type = "button";
@@ -151,12 +258,14 @@ positions.forEach(function(pos,index){
  button.setAttribute("aria-label","Открыть домик " + (index+1));
  button.addEventListener("click",function(){
   const unlock = new Date(2026,11,22+index,0,0,0).getTime();
-  if (Date.now() >= unlock) {
-   show("Домик №" + (index+1),messages[index]);
-  } else {
+  if (Date.now() < unlock) {
    const date = new Date(unlock).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
    show("Домик №" + (index+1),"Это чудо пока спит. Загляни сюда " + date + " ♡");
+   document.getElementById("photo-step").classList.add("hide");
+   document.getElementById("photo-success").classList.remove("show");
+   return;
   }
+  openDailyChallenge(index);
  });
  host.appendChild(button);
 });
@@ -171,9 +280,13 @@ function tick(){
  document.getElementById("minutes").textContent = String(minutes).padStart(2,"0");
  document.getElementById("seconds").textContent = String(seconds).padStart(2,"0");
 }
-document.getElementById("close").addEventListener("click",function(){modal.classList.remove("show");});
-modal.addEventListener("click",function(event){if(event.target===modal)modal.classList.remove("show");});
-document.addEventListener("keydown",function(event){if(event.key==="Escape")modal.classList.remove("show");});
+document.getElementById("close").addEventListener("click",function(){
+ modal.classList.remove("show");
+ resetPhotoFlow();
+ document.getElementById("close").textContent="Закрыть";
+});
+modal.addEventListener("click",function(event){if(event.target===modal){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
+document.addEventListener("keydown",function(event){if(event.key==="Escape"){modal.classList.remove("show");resetPhotoFlow();document.getElementById("close").textContent="Закрыть";}});
 document.getElementById("info").addEventListener("click",function(){
  show("Как пользоваться","Нажми прямо на любой домик. Новый сюрприз будет открываться каждый день с 22 декабря ♡");
 });
